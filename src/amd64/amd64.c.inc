@@ -44,9 +44,15 @@ static int unpack_vartime(ge25519_p3 *r, const unsigned char p[32])
 {
   fe25519 t, chk, num, den, den2, den4, den6;
   unsigned char par = p[31] >> 7;
+  unsigned char canonical[32];
 
   fe25519_setint(&r->z,1);
-  fe25519_unpack(&r->y, p); 
+  fe25519_unpack(&r->y, p);
+  /* Reject non-canonical y encodings, matching Monero's decoder. */
+  fe25519_pack(canonical, &r->y);
+  canonical[31] |= p[31] & 0x80;
+  if (memcmp(canonical, p, sizeof(canonical)) != 0)
+    return -1;
   fe25519_square(&num, &r->y); /* x = y^2 */
   fe25519_mul(&den, &num, &ecd); /* den = dy^2 */
   fe25519_sub(&num, &num, &r->z); /* x = y^2-1 */
@@ -85,8 +91,14 @@ static int unpack_vartime(ge25519_p3 *r, const unsigned char p[32])
 
   /* 5. Choose the desired square root according to parity:
   */
-  if(fe25519_getparity(&r->x) == (1-par)) // only change from original function was `!=` -> `==`
+  if (fe25519_getparity(&r->x) != par)
+  {
+    /* If x = 0, the sign must be positive. */
+    fe25519_setint(&t, 0);
+    if (fe25519_iseq_vartime(&r->x, &t))
+      return -1;
     fe25519_neg(&r->x, &r->x);
+  }
 
   fe25519_mul(&r->t, &r->x, &r->y);
   return 0;
