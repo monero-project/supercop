@@ -27,8 +27,9 @@
 # THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 cmake_minimum_required(VERSION 3.10)
-project(monero-crypto)
-enable_language(ASM C)
+project(monero-crypto
+  LANGUAGES C ASM
+)
 include(intree.cmake)
 
 add_library(monero-crypto $<TARGET_OBJECTS:monero-crypto-intree>)
